@@ -1,0 +1,320 @@
+```{r}
+df<-read.csv("bike - Copy.csv")
+head(df)
+nrow(df)
+colnames(df)
+```
+
+
+```{r}
+install.packages("car")
+install.packages("psych")
+install.packages("ISLR")
+install.packages("dplyr")
+install.packages("car")
+install.packages("corrplot")
+install.packages("MASS")
+install.packages("ggplot2")
+install.packages("corrplot")
+library(corrplot)
+library(ggplot2)
+library(MASS)
+library(corrplot)
+library(dplyr)
+library(ISLR)
+library(car)
+library(car)
+library(psych)
+```
+
+
+```{r}
+#remove variables
+df_1 <-df[,-c(1,2,3,4,7,11)]
+head(df_1)
+ 
+```
+
+
+```{r}
+#change data type
+glimpse(df_1)
+# Step 1: Remove "Rs" (case-insensitive)
+df2$Price <- gsub("Rs", "", df2$Price, ignore.case = TRUE)
+
+# Step 2: Remove commas
+df2$Price <- gsub(",", "", df2$Price)
+
+# Step 3: Trim white spaces
+df2$Price <- trimws(df2$Price)
+
+# Step 4: Convert to numeric (double)
+df2$Price <- as.numeric(df2$Price)
+
+   # Should be "double"
+
+# Remove "km", "kms" (case-insensitive), commas, and spaces
+df2$Mileage <- gsub("(?i)km[s]?", "", df2$Mileage, perl = TRUE)
+df2$Mileage <- gsub(",", "", df2$Mileage)
+df2$Mileage <- trimws(df2$Mileage)
+
+# Convert to numeric (double)
+df2$Mileage <- as.numeric(df2$Mileage)
+
+# Step 1: Remove "cc" (case-insensitive)
+df2$Capacity <- gsub("(?i)cc", "", df2$Capacity, perl = TRUE)
+
+# Step 2: Trim spaces
+df2$Capacity <- trimws(df2$Capacity)
+
+#unique(df2$Capacity)
+
+# Remove "cc" or "CC", any letters, and commas
+df2$Capacity <- gsub("[^0-9.]", "", df2$Capacity)
+
+# Now convert to numeric (double)
+df2$Capacity <- as.numeric(df2$Capacity)
+
+df2$Bike.Type <- as.factor(df2$Bike.Type)
+df2$Brand <- as.factor(df2$Brand)
+df2$Model <- as.factor(df2$Model)
+
+glimpse(df2)
+```
+
+
+```{r}
+#check null and empty values
+colSums(is.na(df2))
+
+
+# not including null  values
+```
+
+
+```{r}
+# remove outliers in price, capacity & milage
+
+
+#clean outliers for price
+outlier_price <- boxplot.stats(df2$Price)$out
+#outlier_price
+
+df2_clean1 <- subset(df2, !(Price %in% outlier_price))
+#head(df2_clean1)
+nrow(df2_clean1)
+
+#clean outliers for capacity
+outlier_capacity <- boxplot.stats(df2_clean1$Capacity)$out
+
+df2_clean2 <- subset(df2_clean1, !(Capacity %in% outlier_capacity))
+#head(df2_clean2)
+nrow(df2_clean2)
+
+#Clean outliers for Milage
+outlier_milage <- boxplot.stats(df2_clean2$Mileage)$out
+#outlier_milage
+
+df2_clean3 <- subset(df2_clean2, !(Price %in% outlier_milage))
+
+
+nrow(df2_clean3)
+df2_clean <- data.frame(df2_clean3)
+colnames(df2_clean)
+```
+
+
+```{r}
+#crete first model
+model<-lm(Price~.,data=df2_clean)
+summary(model)
+
+```
+
+
+```{r}
+#variable selection
+ 
+step_model<- step(model, direction = "both")
+summary(step_model)
+anova(step_model)
+```
+🔍 Null Hypothesis (H₀):
+Each predictor variable has no effect on the dependent variable (Price).
+That is, the coefficients of each predictor are equal to zero.
+
+H₀ (for Brand): All coefficients for Brand levels = 0
+
+H₀ (for Model): All coefficients for Model levels = 0
+
+H₀ (for Year): Coefficient of Year = 0
+
+H₀ (for Capacity): Coefficient of Capacity = 0
+
+✅ Alternative Hypothesis (H₁):
+At least one coefficient of the predictor is not equal to zero → The variable has a significant effect on Price.
+
+H₁ (for Brand): At least one Brand level affects Price
+
+H₁ (for Model): At least one Model level affects Price
+
+H₁ (for Year): Year significantly affects Price
+
+H₁ (for Capacity): Capacity significantly affects Price
+
+📊 Interpretation of Results:
+From your ANOVA table:
+
+Predictor	F-value	p-value	Significance
+Brand	71.297	< 2.2e-16	*** Significant
+Model	17.379	< 2.2e-16	*** Significant
+Year	467.351	< 2.2e-16	*** Highly Significant
+Capacity	29.803	5.227e-08	*** Significant
+
+Since p-values < 0.05 for all predictors, we reject the null hypothesis for each.
+
+This means: All variables significantly affect the Price
+
+
+```{r}
+df3<-df2_clean[,-c(1,5)]
+
+#check multicornialty
+
+#methode 01
+vif(step_model) 
+
+#mothode 02
+data_x <- df3[,c(3,4,5)]   
+var <- cor(data_x)         
+colnames(var) <- colnames(data_x)
+rownames(var) <- colnames(data_x)
+
+corrplot(var,
+         method = 'number',        
+         is.corr = FALSE,          
+         addCoef.col = "black",  
+         tl.col = "black",        
+         number.cex = 1.2  
+         
+)
+```
+
+ 
+
+```{r}
+boxplot(Price ~ Model, data = df3,
+        main = "Price Distribution by Bike Model",
+        xlab = "Model",
+        ylab = "Price",
+        las = 2,        # Rotate x-axis labels
+        cex.axis = 0.7, # Shrink axis labels if many models
+        col = "lightblue")
+
+boxplot(Price ~ Brand, data = df3,
+        main = "Price Distribution by Bike Brand",
+        xlab = "Model",
+        ylab = "Price",
+        las = 2,        # Rotate x-axis labels
+        cex.axis = 0.7, # Shrink axis labels if many models
+        col = "lightblue")
+
+
+boxplot(Price ~ Year  , data = df3,
+        main = "Price Distribution by Year",
+        xlab = "Model",
+        ylab = "Price",
+        las = 2,        # Rotate x-axis labels
+        cex.axis = 0.7, # Shrink axis labels if many models
+        col = "lightblue")
+# Extract numeric columns from df3
+df3_numeric <- df3[sapply(df3, is.numeric)]
+
+# Calculate the correlation matrix
+cor_matrix <- cor(df3_numeric, use = "complete.obs")
+
+# Plot the correlation heatmap
+corrplot(cor_matrix,
+         method = "color",          # colored squares
+         type = "upper",            # show only upper triangle
+         tl.col = "black",          # label color
+         tl.cex = 0.8,              # label text size
+         addCoef.col = "black",     # add correlation coefficients
+         number.cex = 0.7,          # coefficient text size
+         col = colorRampPalette(c("red", "white", "blue"))(200),
+         title = "Correlation Matrix of Numeric Variables",
+         mar = c(0, 0, 2, 0))       # plot margin
+
+# Step 1: Create frequency table of bikes per year
+year_counts <- table(df3$Year)
+
+# Step 2: Plot the barplot
+barplot(year_counts,
+        main = "Number of Bikes per Year",
+        xlab = "Year",
+        ylab = "Number of Bikes",
+        col = "lightblue",
+        las = 2)  # rotate x-axis labels for readability
+
+``` 
+
+
+```{r}
+summary(df3$Price)
+summary(df3$Capacity)
+summary(df3$Year)
+summary(df3$Model)
+summary(df3)
+
+#1. Histograms
+
+hist(df3$Price, main = "Histogram of Price", xlab = "Price", col = "skyblue")
+hist(df3$Capacity, main = "Histogram of Capacity", xlab = "Engine Capacity (cc)", col = "orange")
+
+#2.Bar Chart
+
+barplot(table(df3$Brand), main = "Frequency of Brands", las = 2, col = "purple")
+barplot(table(df3$Model), main = "Frequency of Bike Modles", col = "tomato")
+
+#Box Plot
+boxplot(df3$Price, main = "Boxplot of Price", col = "pink")
+```
+
+
+```{r}
+#check assumptions
+
+# Fit the Model
+final_model <- lm(Price ~ Brand + Model + Year + Capacity, data = df3)
+summary(final_model)
+
+```
+
+
+```{r}
+#Check Linearity
+#Use residuals vs. fitted plot
+
+
+#check Linearity
+#check Homoscedasticity (Constant variance of residuals)
+plot(final_model$fitted.values, resid(final_model),
+     main = "Residuals vs Fitted",
+     xlab = "Fitted values", ylab = "Residuals", col = "blue")
+abline(h = 0, col = "red")
+
+#Normality of Residuals
+# Histogram of residuals
+hist(resid(final_model), main = "Histogram of Residuals", col = "lightblue")
+
+# Q-Q plot
+qqnorm(resid(final_model))
+qqline(resid(final_model), col = "red")
+ 
+#4. Multicollinearity
+vif(final_model)   #no multicollinearity
+
+
+```
+ 
+ 
